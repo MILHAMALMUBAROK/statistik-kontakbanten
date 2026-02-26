@@ -32,23 +32,27 @@ h1{
 
 <script>
 
-const feedURL = "https://kontakbantennews.blogspot.com/feeds/posts/default?alt=json&max-results=200";
+// Gunakan proxy AllOrigins supaya tidak kena CORS
+const rssURL = "https://kontakbantennews.blogspot.com/feeds/posts/default?max-results=200";
+const apiURL = "https://api.allorigins.win/get?url=" + encodeURIComponent(rssURL);
 
-fetch(feedURL)
-.then(res => res.json())
+fetch(apiURL)
+.then(response => response.json())
 .then(data => {
+  
+  const parser = new DOMParser();
+  const xml = parser.parseFromString(data.contents, "text/xml");
+  const entries = xml.getElementsByTagName("entry");
 
-  const posts = data.feed.entry || [];
   let kategoriCount = {};
 
-  posts.forEach(post => {
-    if(post.category){
-      post.category.forEach(cat => {
-        let label = cat.term;
-        kategoriCount[label] = (kategoriCount[label] || 0) + 1;
-      });
+  for (let i = 0; i < entries.length; i++) {
+    const categories = entries[i].getElementsByTagName("category");
+    for (let j = 0; j < categories.length; j++) {
+      const label = categories[j].getAttribute("term");
+      kategoriCount[label] = (kategoriCount[label] || 0) + 1;
     }
-  });
+  }
 
   const labels = Object.keys(kategoriCount);
   const values = Object.values(kategoriCount);
@@ -64,15 +68,13 @@ fetch(feedURL)
     },
     options:{
       responsive:true,
-      plugins:{
-        legend:{display:false}
-      }
+      plugins:{ legend:{display:false} }
     }
   });
 
 })
 .catch(error=>{
-  document.body.innerHTML += "<p style='color:red'>Gagal mengambil data feed Blogger.</p>";
+  document.body.innerHTML += "<p style='color:red'>Gagal mengambil data feed.</p>";
 });
 
 </script>
