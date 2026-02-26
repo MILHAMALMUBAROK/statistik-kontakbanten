@@ -32,24 +32,23 @@ h1{
 
 <script>
 
-// Ambil RSS langsung (XML)
-const feedURL = "https://kontakbanten.co.id/feeds/posts/default?max-results=200";
+const feedURL = "https://kontakbantennews.blogspot.com/feeds/posts/default?alt=json&max-results=200";
 
 fetch(feedURL)
-.then(response => response.text())
-.then(str => (new window.DOMParser()).parseFromString(str, "text/xml"))
+.then(res => res.json())
 .then(data => {
 
-  const entries = data.getElementsByTagName("entry");
+  const posts = data.feed.entry || [];
   let kategoriCount = {};
 
-  for (let i = 0; i < entries.length; i++) {
-    const categories = entries[i].getElementsByTagName("category");
-    for (let j = 0; j < categories.length; j++) {
-      const label = categories[j].getAttribute("term");
-      kategoriCount[label] = (kategoriCount[label] || 0) + 1;
+  posts.forEach(post => {
+    if(post.category){
+      post.category.forEach(cat => {
+        let label = cat.term;
+        kategoriCount[label] = (kategoriCount[label] || 0) + 1;
+      });
     }
-  }
+  });
 
   const labels = Object.keys(kategoriCount);
   const values = Object.values(kategoriCount);
@@ -72,8 +71,8 @@ fetch(feedURL)
   });
 
 })
-.catch(err=>{
-  document.body.innerHTML += "<p style='color:red'>Feed tidak bisa diakses. Pastikan HTTPS aktif.</p>";
+.catch(error=>{
+  document.body.innerHTML += "<p style='color:red'>Gagal mengambil data feed Blogger.</p>";
 });
 
 </script>
